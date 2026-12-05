@@ -3,7 +3,8 @@ package app.ilux.luxplay.data
 import org.json.JSONObject
 
 enum class Source(val label: String) {
-    LOCAL("Trong máy"), AUDIUS("Audius"), ARCHIVE("Internet Archive"), RADIO("Radio"), SERVER("Máy chủ riêng")
+    LOCAL("Trong máy"), AUDIUS("Audius"), ARCHIVE("Internet Archive"), RADIO("Radio"), SERVER("Máy chủ riêng"),
+    APPLE("BXH Apple Music VN")
 }
 
 data class Track(
@@ -18,6 +19,10 @@ data class Track(
     /** Album/bộ sưu tập: phải mở ra để lấy danh sách bài. */
     val isCollection: Boolean = false,
 ) {
+    /** Chỉ là mục xếp hạng: app không có luồng phát, phải mở bằng dịch vụ chính chủ. */
+    val external: Boolean get() = source == Source.APPLE
+    val playable: Boolean get() = !isCollection && !external && url.isNotEmpty()
+
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("title", title).put("artist", artist).put("source", source.name)
         .put("url", url).put("artwork", artwork ?: "").put("genre", genre)

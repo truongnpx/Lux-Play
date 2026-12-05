@@ -38,7 +38,7 @@ class AudioEffects {
         fun has(vararg k: String) = k.any { it in text }
         return when {
             has("bolero", "acoustic", "vocal", "podcast", "talk", "news") -> SoundMode.VOCAL
-            has("electro", "edm", "house", "dubstep", "trap", "remix", "hip", "bass") -> SoundMode.EDM
+            has("vinahouse", "electro", "edm", "house", "dubstep", "trap", "remix", "hip", "bass") -> SoundMode.EDM
             has("rock", "metal", "punk") -> SoundMode.ROCK
             has("classic", "jazz", "piano", "ambient") -> SoundMode.CLASSIC
             has("pop") -> SoundMode.POP

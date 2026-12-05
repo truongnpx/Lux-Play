@@ -83,6 +83,26 @@ object AudiusSource {
     suspend fun search(q: String): List<Track> =
         parse(httpGet("$BASE/tracks/search?query=${enc(q)}&${auth()}"))
 
+    /** Gộp nhiều từ khóa, xen kẽ kết quả và bỏ trùng. Từ khóa nào lỗi thì bỏ qua. */
+    suspend fun mix(queries: List<String>): List<Track> = coroutineScope {
+        val results = queries.map { q ->
+            async {
+                try {
+                    Result.success(search(q))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+        }.map { it.await() }
+        if (results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
+        val lists = results.map { it.getOrDefault(emptyList()) }
+        (0 until (lists.maxOfOrNull { it.size } ?: 0))
+            .flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
+            .distinctBy { it.id }
+    }
+
     private fun parse(body: String): List<Track> =
         JSONObject(body).optJSONArray("data").objects()
             .filter { it.optBoolean("is_streamable", true) }
@@ -98,6 +118,30 @@ object AudiusSource {
                     genre = o.optString("genre"),
                 )
             }
+}
+
+enum class VietMix(val id: String, val label: String, val queries: List<String>) {
+    YOUNG("vn-young", "Nhạc trẻ", listOf("nhạc trẻ", "nhac tre", "vpop")),
+    TIKTOK("vn-tiktok", "TikTok Việt", listOf("tiktok việt nam", "tiktok vietnam", "nhạc tiktok")),
+    REMIX("vn-remix", "Remix / Vinahouse", listOf("vinahouse", "việt remix", "nhạc trẻ remix")),
+    BOLERO("vn-bolero", "Bolero", listOf("bolero", "nhạc vàng", "trữ tình")),
+}
+
+/** Bảng xếp hạng công khai của Apple Music tại Việt Nam (chỉ thông tin bài hát). */
+object AppleChartSource {
+    suspend fun vietnam(): List<Track> {
+        val body = httpGet("https://rss.marketingtools.apple.com/api/v2/vn/music/most-played/50/songs.json")
+        return JSONObject(body).getJSONObject("feed").optJSONArray("results").objects().map { o ->
+            Track(
+                id = "apple:${o.getString("id")}",
+                title = o.optString("name"),
+                artist = o.optString("artistName"),
+                source = Source.APPLE,
+                url = o.optString("url"),
+                artwork = o.optString("artworkUrl100").ifEmpty { null },
+            )
+        }
+    }
 }
 
 /** Internet Archive: chỉ lấy netlabel và bản thu trực tiếp (etree). */

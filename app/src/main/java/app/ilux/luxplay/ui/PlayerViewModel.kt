@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import app.ilux.luxplay.data.AppleChartSource
 import app.ilux.luxplay.data.ArchiveSource
 import app.ilux.luxplay.data.AudiusSource
 import app.ilux.luxplay.data.LocalSource
@@ -17,6 +18,7 @@ import app.ilux.luxplay.data.RadioSource
 import app.ilux.luxplay.data.ServerSource
 import app.ilux.luxplay.data.Store
 import app.ilux.luxplay.data.Track
+import app.ilux.luxplay.data.VietMix
 import app.ilux.luxplay.data.searchAll
 import app.ilux.luxplay.playback.PlaybackService
 import app.ilux.luxplay.playback.toMediaItem
@@ -28,7 +30,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class Chart(val label: String) {
-    WEEK("Audius tuần"), MONTH("Audius tháng"), ALL("Audius mọi thời"),
+    VN_YOUNG("Nhạc trẻ"), VN_TIKTOK("TikTok Việt"), VN_REMIX("Remix / Vinahouse"), VN_BOLERO("Bolero"),
+    VN_HOT("BXH Việt Nam"), WEEK("Audius tuần"), MONTH("Audius tháng"), ALL("Audius mọi thời"),
     ARCHIVE("Archive tuần"), RADIO_VN("Radio Việt Nam"), RADIO_WORLD("Radio thế giới"), MINE("Top của tôi")
 }
 
@@ -44,7 +47,7 @@ data class NowPlaying(
 )
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
-    var chart by mutableStateOf(Chart.WEEK)
+    var chart by mutableStateOf(Chart.VN_YOUNG)
         private set
     var charts by mutableStateOf(ListState())
         private set
@@ -90,7 +93,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 delay(500)
             }
         }
-        loadChart(Chart.WEEK)
+        loadChart(Chart.VN_YOUNG)
     }
 
     private suspend fun load(block: suspend () -> List<Track>): ListState = try {
@@ -108,6 +111,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         chartJob = viewModelScope.launch {
             charts = load {
                 when (c) {
+                    Chart.VN_YOUNG -> AudiusSource.mix(VietMix.YOUNG.queries)
+                    Chart.VN_TIKTOK -> AudiusSource.mix(VietMix.TIKTOK.queries)
+                    Chart.VN_REMIX -> AudiusSource.mix(VietMix.REMIX.queries)
+                    Chart.VN_BOLERO -> AudiusSource.mix(VietMix.BOLERO.queries)
+                    Chart.VN_HOT -> AppleChartSource.vietnam()
                     Chart.WEEK -> AudiusSource.trending("week")
                     Chart.MONTH -> AudiusSource.trending("month")
                     Chart.ALL -> AudiusSource.trending("allTime")
@@ -147,7 +155,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 if (album?.first?.id == t.id) album = t to state
             }
         } else {
-            val playable = list.filterNot { it.isCollection }
+            val playable = list.filter { it.playable }
             play(playable, playable.indexOfFirst { it.id == t.id }.coerceAtLeast(0))
         }
     }

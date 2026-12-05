@@ -20,6 +20,7 @@ import app.ilux.luxplay.data.RadioSource
 import app.ilux.luxplay.data.ServerSource
 import app.ilux.luxplay.data.Store
 import app.ilux.luxplay.data.Track
+import app.ilux.luxplay.data.VietMix
 import app.ilux.luxplay.data.searchAll
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
@@ -106,8 +107,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun remember(list: List<Track>): List<MediaItem> {
-        list.forEach { cache[it.id] = it }
-        return list.map { it.toMediaItem() }
+        val items = list.filterNot { it.external }
+        items.forEach { cache[it.id] = it }
+        return items.map { it.toMediaItem() }
     }
 
     private suspend fun children(parent: String): List<MediaItem> {
@@ -115,8 +117,11 @@ class PlaybackService : MediaLibraryService() {
         return when {
             parent == "root" -> listOf(
                 folder("fav", "Yêu thích"), folder("charts", "Bảng xếp hạng"),
-                folder("radio", "Radio Việt Nam"), folder("mine", "Thư viện"),
+                folder("viet", "Nhạc Việt"), folder("radio", "Radio Việt Nam"), folder("mine", "Thư viện"),
             )
+            parent == "viet" -> VietMix.entries.map { folder(it.id, it.label) }
+            parent.startsWith("vn-") ->
+                remember(VietMix.entries.firstOrNull { it.id == parent }?.let { AudiusSource.mix(it.queries) }.orEmpty())
             parent == "charts" -> listOf(
                 folder("top", "Top của tôi"), folder("audius", "Audius thịnh hành tuần"),
                 folder("archive", "Internet Archive tuần"),
@@ -213,12 +218,12 @@ class PlaybackService : MediaLibraryService() {
                 val query = item.requestMetadata.searchQuery
                 val known = item.toTrack() ?: cache[item.mediaId] ?: Store.find(item.mediaId)
                 when {
-                    known != null && known.url.isNotEmpty() -> listOf(known.toMediaItem())
+                    known != null && known.playable -> listOf(known.toMediaItem())
                     // Lệnh giọng nói: "phát <từ khóa>".
                     query != null -> {
                         val found = if (query.isBlank()) Store.library.value.favorites
                         else searchAll(this@PlaybackService, query)
-                        remember(found.filterNot { it.isCollection }.take(30))
+                        remember(found.filter { it.playable }.take(30))
                     }
                     else -> emptyList()
                 }

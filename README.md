@@ -11,6 +11,11 @@ Trình nghe nhạc cho Android ô tô (đầu Android và Android Auto). App kh�
 - Chỉnh âm: 8 chế độ và "Tự động" (chọn theo thể loại, giờ trong ngày).
 - Hẹn giờ tắt, giao diện tối, nút lớn, bố cục ngang/dọc.
 
+## Nhạc Việt
+- Nhạc trẻ, TikTok Việt, Remix/Vinahouse, Bolero: kết quả tìm theo từ khóa trên Audius (người dùng tự đăng, nên số lượng,
+  độ chính xác và bản quyền từng bài không được bảo đảm). "TikTok Việt" không phải bảng xếp hạng của TikTok.
+- "BXH Việt Nam": bảng xếp hạng Apple Music VN; chạm vào bài để mở tìm kiếm trên Zing MP3, YouTube, TikTok, Spotify hoặc Apple Music.
+
 ## Tải APK
 Tab **Actions** → lần chạy "Build APK" mới nhất → **LuxPlay-debug-apk**.
 Đây là bản debug: mỗi lần build có thể ký khóa khác, cần gỡ bản cũ trước khi cài.

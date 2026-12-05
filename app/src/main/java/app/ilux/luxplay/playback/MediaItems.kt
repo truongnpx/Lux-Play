@@ -17,11 +17,11 @@ fun Track.toMediaItem(): MediaItem {
         .setGenre(genre)
         .setArtworkUri(artwork?.let(Uri::parse))
         .setIsBrowsable(isCollection)
-        .setIsPlayable(!isCollection)
+        .setIsPlayable(!isCollection && !external)
         .setExtras(extras)
         .build()
     val builder = MediaItem.Builder().setMediaId(id).setMediaMetadata(meta)
-    if (url.isNotEmpty()) {
+    if (playable) {
         builder.setUri(url)
         // URI trong requestMetadata mới được truyền từ controller sang service.
         builder.setRequestMetadata(
